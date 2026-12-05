@@ -22,6 +22,20 @@ import qlibutils
 # TODO: implement "unsorted" list (e.g. top-to-down or left-to-right node order, depending on context)
 
 
+class NodeSortFilterProxyModel(QtCore.QSortFilterProxyModel):
+    DATE_COLUMNS = {3, 4}  # Modified and Created
+
+    def lessThan(self, left, right):
+        if left.column() in self.DATE_COLUMNS:
+            left_timestamp = left.data(QtCore.Qt.UserRole)
+            right_timestamp = right.data(QtCore.Qt.UserRole)
+
+            if left_timestamp is not None and right_timestamp is not None:
+                return left_timestamp < right_timestamp
+
+        return super().lessThan(left, right)
+
+
 class NodeList(QtWidgets.QWidget):
 
     def __init__(self, parent=None):
@@ -82,7 +96,7 @@ class NodeList(QtWidgets.QWidget):
             ["Name", "Type", "Author", "Modified", "Created", "Comment", "ToolId", "Defined By", ]
         )
 
-        self.proxy = QtCore.QSortFilterProxyModel()
+        self.proxy = NodeSortFilterProxyModel() # using own proxy model for date sort
         self.proxy.setSourceModel(self.model)
         self.proxy.setFilterCaseSensitivity(QtCore.Qt.CaseInsensitive)
         # filter runs on all columns of a row (TODO: run it on only specific columns!)
@@ -187,17 +201,21 @@ class NodeList(QtWidgets.QWidget):
         date_format = [ None, True, False ][ self.view_date_format ]
 
         for node in pwd.children():
+            modtime = node.modificationTime()
+            cretime = node.creationTime()
 
             row = [
                 name:=QtGui.QStandardItem(node.name()), # TODO: store actual node object!
                 type:=QtGui.QStandardItem( node.type().name() ),
                 QtGui.QStandardItem( qlibutils.get_node_author(node, self.view_author_username_only) ),
-                QtGui.QStandardItem( qlibutils.date_string(node.modificationTime(), absolute=date_format) ), # TODO: store timestamp for sort and string for display
-                QtGui.QStandardItem( qlibutils.date_string(node.creationTime(), absolute=date_format) ),
+                mod:=QtGui.QStandardItem( qlibutils.date_string(modtime, absolute=date_format) ), # TODO: store timestamp for sort and string for display
+                cre:=QtGui.QStandardItem( qlibutils.date_string(cretime, absolute=date_format) ),
                 QtGui.QStandardItem( node.comment() ),
                 QtGui.QStandardItem( node.userData("___toolid___") or "" ),
                 QtGui.QStandardItem( qlibutils.get_node_defined_by(node) ),
             ]
+            mod.setData(modtime.timestamp(), QtCore.Qt.UserRole)
+            cre.setData(cretime.timestamp(), QtCore.Qt.UserRole)
 
             try:
                 name.setIcon(hou.qt.Icon(node.type().icon()))
