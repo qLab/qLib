@@ -254,6 +254,10 @@ class NodeList(QtWidgets.QWidget):
                     | QtCore.QItemSelectionModel.Rows
                 )
 
+        # resize some columns to fit their contents
+        for c in (1, 2, 3, 4):
+            self.view.resizeColumnToContents(c)
+
         selection.blockSignals(block_signals)
 
 
