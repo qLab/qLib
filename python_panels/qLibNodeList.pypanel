@@ -23,7 +23,7 @@ import qlibutils
 
 
 class NodeSortFilterProxyModel(QtCore.QSortFilterProxyModel):
-    DATE_COLUMNS = {3, 4}  # Modified and Created
+    DATE_COLUMNS = {4, 5}  # Modified and Created
 
     def lessThan(self, left, right):
         if left.column() in self.DATE_COLUMNS:
@@ -93,7 +93,7 @@ class NodeList(QtWidgets.QWidget):
         # item model for table
         self.model = QtGui.QStandardItemModel()
         self.model.setHorizontalHeaderLabels(
-            ["Name", "Type", "Author", "Modified", "Created", "Comment", "ToolId", "Defined By", ]
+            ["Name", "Color", "Type", "Author", "Modified", "Created", "Comment", "ToolId", "Defined By", ]
         )
 
         self.proxy = NodeSortFilterProxyModel() # using own proxy model for date sort
@@ -206,6 +206,7 @@ class NodeList(QtWidgets.QWidget):
 
             row = [
                 name:=QtGui.QStandardItem(node.name()), # TODO: store actual node object!
+                colr:=QtGui.QStandardItem(""),
                 type:=QtGui.QStandardItem( node.type().name() ),
                 QtGui.QStandardItem( qlibutils.get_node_author(node, self.view_author_username_only) ),
                 mod:=QtGui.QStandardItem( qlibutils.date_string(modtime, absolute=date_format) ), # TODO: store timestamp for sort and string for display
@@ -225,9 +226,13 @@ class NodeList(QtWidgets.QWidget):
             # colorise text with node color (TODO: have an option for this)
             if True:
                 c = node.color()
+                c_qt = QtGui.QColor.fromRgbF(*c.rgb())
                 if not qlibutils.colors_close(c, node.type().defaultColor()):
-                    c = QtGui.QColor.fromRgbF(*c.rgb())
-                    name.setForeground(c)
+                    name.setForeground(c_qt)
+                
+                # "color" field
+                colr.setForeground(c_qt)
+                colr.setData(f"{c_qt.name()}", QtCore.Qt.DisplayRole)
 
             # display bypassed nodes in italic
             if hasattr(node, "isBypassed") and node.isBypassed():
@@ -236,7 +241,7 @@ class NodeList(QtWidgets.QWidget):
                 name.setFont(f)
 
             # non-editable columns
-            for i in [1, 2, 3, 4, 6, 7]:
+            for i in [2, 3, 4, 5, 7, 8]:
                 row[i].setEditable(False)
 
             # TODO: editable columns: node name=rename, node comment=edit comment
@@ -255,7 +260,7 @@ class NodeList(QtWidgets.QWidget):
                 )
 
         # resize some columns to fit their contents
-        for c in (1, 2, 3, 4):
+        for c in (1, 2, 3, 4, 5):
             self.view.resizeColumnToContents(c)
 
         selection.blockSignals(block_signals)
